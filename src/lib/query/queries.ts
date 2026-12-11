@@ -16,6 +16,7 @@ import { listUsuarios } from "@/lib/api/usuarios";
 import { listLogs } from "@/lib/api/logs";
 import { listEgresoMovimientos, listEgresos, listTiposEgreso } from "@/lib/api/egresos";
 import { listCarreras, listPlanteles } from "@/lib/api/catalogos";
+import { getAsistenciaHoy, getHistorialAsistencia } from "@/lib/api/asistencias";
 
 // Todas las queryFn envuelven a la Server Action en una flecha sin argumentos: si se pasara la
 // Server Action directo, TanStack le mandaría su contexto ({ signal, queryKey, ... }) como
@@ -41,6 +42,8 @@ export const queryKeys = {
   teachers: ["teachers"] as const,
   usuarios: ["usuarios"] as const,
   logs: ["logs"] as const,
+  asistenciaHoy: (groupId: string) => ["asistencias", groupId, "hoy"] as const,
+  asistenciaHistorial: (groupId: string) => ["asistencias", groupId, "historial"] as const,
 };
 
 export const groupsQuery = () => queryOptions({ queryKey: queryKeys.groups, queryFn: () => listGroups() });
@@ -52,6 +55,21 @@ export const allStudentsQuery = () =>
 
 export const studentsByGroupQuery = (groupId: string) =>
   queryOptions({ queryKey: queryKeys.studentsByGroup(groupId), queryFn: () => listStudentsByGroup(groupId) });
+
+// Las asistencias cambian durante el día (otro usuario puede pasar lista): solo se guardan en memoria.
+export const asistenciaHoyQuery = (groupId: string) =>
+  queryOptions({
+    queryKey: queryKeys.asistenciaHoy(groupId),
+    queryFn: () => getAsistenciaHoy(groupId),
+    meta: MEMORY_ONLY,
+  });
+
+export const asistenciaHistorialQuery = (groupId: string) =>
+  queryOptions({
+    queryKey: queryKeys.asistenciaHistorial(groupId),
+    queryFn: () => getHistorialAsistencia(groupId),
+    meta: MEMORY_ONLY,
+  });
 
 /** Destinos de varios alumnos en una sola Server Action (ver getDestinosForStudents). `ids` va
  *  como string ya unido por comas para que la llave sea estable entre renders. */

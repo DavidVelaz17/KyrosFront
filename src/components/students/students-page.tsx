@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Pencil, Plus, Trash2, Users } from "lucide-react";
+import { ClipboardCheck, Pencil, Plus, Trash2, Users } from "lucide-react";
 import type { Group } from "@/lib/types/group";
 import type { Payment } from "@/lib/types/payment";
 import type { Student } from "@/lib/types/student";
@@ -20,6 +20,7 @@ import {
 import { useGroups } from "@/components/groups/groups-provider";
 import { GroupFormModal } from "@/components/groups/group-form-modal";
 import { DeleteGroupModal } from "@/components/groups/delete-group-modal";
+import { PaseListaModal } from "@/components/groups/pase-lista-modal";
 import { StudentsFilterBar } from "@/components/students/students-filter-bar";
 import { StudentsTable } from "@/components/students/students-table";
 import { buildStudentColumns } from "@/components/students/student-columns";
@@ -58,10 +59,12 @@ export function StudentsPage({ group }: { group: Group }) {
   const canManageGroup = isAdminOrCoordinador(sessionUser.rol);
   const { groups, removeGroup } = useGroups();
   const [groupModal, setGroupModal] = useState<GroupModalKind>(null);
+  const [paseListaOpen, setPaseListaOpen] = useState(false);
   const queryClient = useQueryClient();
   const studentsQuery = useQuery(studentsByGroupQuery(group.id));
   const students = studentsQuery.data ?? EMPTY_STUDENTS;
   const loading = studentsQuery.isPending;
+  const hasActiveStudents = students.some((student) => student.estatus === "Activo");
   const [search, setSearch] = useState("");
   const { data: universidades } = useQuery(catalogQueries.universidades);
   const universidadCatalog = useMemo(
@@ -196,10 +199,17 @@ export function StudentsPage({ group }: { group: Group }) {
             </span>
           </p>
         </div>
-        <Button onClick={() => setActiveModal("create")}>
-          <Plus className="h-4 w-4" />
-          Nuevo alumno
-        </Button>
+        {/* Pasar lista: cualquier rol (no depende de canManageGroup). */}
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={() => setPaseListaOpen(true)} disabled={loading || !hasActiveStudents}>
+            <ClipboardCheck className="h-4 w-4" />
+            Pasar lista
+          </Button>
+          <Button onClick={() => setActiveModal("create")}>
+            <Plus className="h-4 w-4" />
+            Nuevo alumno
+          </Button>
+        </div>
       </div>
 
       <StudentsFilterBar
@@ -256,6 +266,9 @@ export function StudentsPage({ group }: { group: Group }) {
           });
         }}
       />
+      {paseListaOpen && (
+        <PaseListaModal onClose={() => setPaseListaOpen(false)} group={currentGroup} students={students} />
+      )}
       <StudentDetailsModal open={activeModal === "view"} onClose={closeModal} student={selectedStudent} />
       <BajaAlumnoModal
         open={activeModal === "baja"}
