@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarCheck, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowDownAZ, ArrowUpZA, CalendarCheck, ChevronLeft, ChevronRight } from "lucide-react";
 import type { Group } from "@/lib/types/group";
 import type { Student } from "@/lib/types/student";
 import { studentFullName } from "@/lib/types/student";
@@ -48,6 +48,7 @@ export function PaseListaModal({ onClose, group, students }: PaseListaModalProps
   const [cambios, setCambios] = useState<Record<string, EstadoAsistencia>>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [orden, setOrden] = useState<"asc" | "desc">("asc");
 
   const hoyQuery = useQuery(asistenciaHoyQuery(group.id));
   const historialQuery = useQuery({ ...asistenciaHistorialQuery(group.id), enabled: tab === "historial" });
@@ -56,8 +57,8 @@ export function PaseListaModal({ onClose, group, students }: PaseListaModalProps
     () =>
       students
         .filter((student) => student.estatus === "Activo")
-        .sort((a, b) => sortKey(a).localeCompare(sortKey(b), "es")),
-    [students]
+        .sort((a, b) => (orden === "asc" ? 1 : -1) * sortKey(a).localeCompare(sortKey(b), "es")),
+    [students, orden]
   );
 
   const guardados = useMemo(
@@ -174,15 +175,27 @@ export function PaseListaModal({ onClose, group, students }: PaseListaModalProps
                 </span>
               )}
             </div>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() =>
-                setCambios(Object.fromEntries(activos.map((student) => [student.id, "ASISTENCIA" as const])))
-              }
-            >
-              Marcar todos con asistencia
-            </Button>
+            <div className="flex gap-1">
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setOrden((actual) => (actual === "asc" ? "desc" : "asc"))}
+                aria-label={orden === "asc" ? "Ordenar de Z a A" : "Ordenar de A a Z"}
+                title={orden === "asc" ? "Ordenar de Z a A" : "Ordenar de A a Z"}
+              >
+                {orden === "asc" ? <ArrowDownAZ className="h-4 w-4" /> : <ArrowUpZA className="h-4 w-4" />}
+                {orden === "asc" ? "A → Z" : "Z → A"}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() =>
+                  setCambios(Object.fromEntries(activos.map((student) => [student.id, "ASISTENCIA" as const])))
+                }
+              >
+                Marcar todos con asistencia
+              </Button>
+            </div>
           </div>
           {ultimoRegistro && (
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
