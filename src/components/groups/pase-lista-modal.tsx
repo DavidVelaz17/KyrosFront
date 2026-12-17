@@ -34,7 +34,7 @@ interface PaseListaModalProps {
 }
 
 function sortKey(student: Student) {
-  return `${student.apellidoPaterno} ${student.apellidoMaterno} ${student.nombre}`;
+  return studentFullName(student);
 }
 
 /** Se monta solo mientras está abierto (ver StudentsPage), así cada apertura empieza limpia:
